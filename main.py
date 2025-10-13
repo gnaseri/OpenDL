@@ -1,10 +1,5 @@
-#!/usr/bin/env python
-# coding: utf-8
-
-# In[1]:
-
-
 # main.py
+
 import os
 import torch
 import argparse
@@ -39,7 +34,6 @@ def main():
     ddp_enabled = False                                       
 
     try:
-
         print(f"🚀 Using device: {device_type}")
         args, dotlist = parse_dynamic_args()  # returns flat + nested
         
@@ -66,12 +60,10 @@ def main():
 
         set_seed(config.get("manual_seed", 42))
 
-        
         log_wandb = bool(config.get("logging", {}).get("log_wandb", False))
         print("log_wandb", log_wandb)
         do_quick_check_print = config.get("quick_check_settings", {}).get("do_quick_check", False)
         print("do_quick_check_print", do_quick_check_print)
-
 
         flat_overrides = flatten_dict(dotlist)
         if flat_overrides:
@@ -95,7 +87,6 @@ def main():
             setup_ddp(local_rank)
 
         
-        # --- 2) Pick the device object ---------------------------------------------
         device = torch.device("cuda", local_rank) if device_type == "cuda" else torch.device("cpu")
         train(config, device, ddp=ddp_enabled, local_rank=local_rank, use_amp=use_amp)
         print("✅ Training run completed.")
@@ -118,38 +109,6 @@ def main():
         except Exception as e:
             print("⚠️ Failed to save final config:")
             traceback.print_exc()
-        
-    
+            
 if __name__ == "__main__":
     main()
-
-
-# Extra safeguards:
-# 
-# Early-epoch monitor
-# If you see cov-loss < 0.05 while std-loss > 0.3 by epoch 5 → cov_coeff is too high or std_coeff too low.
-# 
-# BatchNorm or LayerNorm after encoder
-# Guarantees per-channel σ≈1, forcing the network to work on meaningful directions instead of chasing the variance term.
-# 
-# Predictor-side variance penalty
-# Prevents it from collapsing to a single active channel once cov-loss is easy.
-
-# In[ ]:
-
-
-# Start from rep_sections_tmp .shape torch.Size([32, 84])? What is this? Is it correct?
-# is rep unrolled?
-# what should be rep_section_size in config?
-
-
-# In[ ]:
-
-
-'''
-DO:
-1. Best logs to see kernel training trends per model
-2. Best plots to compare kernel settings
-3. Best autoatic hyperparamaeter tuning
-'''
-
