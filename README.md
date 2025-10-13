@@ -1,6 +1,6 @@
 # OpenDL — A Modular Deep Learning Research Framework
 
-**OpenDL** is a modular and extensible research framework designed for developing, inspecting, and improving **ConvolutionalNet-based architectures**, a core class of models widely used in computer vision, self-supervised learning, and representation learning.
+**OpenDL** is a modular and extensible research framework designed for developing, inspecting, and improving ConvolutionalNet-based architectures, a foundational family of models used in computer vision, self-supervised learning, and representation learning. While it is optimized for ConvNet-based models, OpenDL’s modular design also makes it easy to extend to architectures that include transformer modules or hybrid designs
 
 It provides a unified environment for both experimentation and analysis — allowing researchers to **build models directly from a configuration file**, **inspect internal model behavior in real time**, and **analyze training dynamics through automated metrics and visualizations**.
 
