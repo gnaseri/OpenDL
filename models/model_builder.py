@@ -1,9 +1,3 @@
-#!/usr/bin/env python
-# coding: utf-8
-
-# In[1]:
-
-
 # ****  model_builder.py  *****
 
 # Acts as a single entry point for constructing (instantiating) models based on the config.
