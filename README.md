@@ -128,7 +128,7 @@ To add a new model:
 ## Example Outputs
 
 An example of the plots generated using this codebase and the existing Weights & Biases tools is available at:
-**[[(https://wandb.ai/naseri/public2?nw=nwusernaseri)]]**
+**(https://wandb.ai/naseri/public2?nw=nwusernaseri)**
 
 ---
 
