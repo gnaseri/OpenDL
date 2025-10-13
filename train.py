@@ -1,16 +1,3 @@
-#!/usr/bin/env python
-# coding: utf-8
-
-# In[2]:
-
-
-# import os
-# os.getcwd()
-
-
-# In[1]:
-
-
 # train.py
 
 import torch
@@ -42,7 +29,6 @@ def train(config, device, ddp=False, local_rank=0, use_amp=False):
 
     print(f"model name {model_name}, model_name_abr {model_name_abr}")
 
-
     # ----- [2] Inject Diagnostic Settings -----
     model_args = model_cfg["args"]
     model_args["rep_metrics"]   = config.get("rep_metrics", {})
@@ -62,21 +48,17 @@ def train(config, device, ddp=False, local_rank=0, use_amp=False):
     print("🧱 Module Metrics:", list(model_args["module_metrics"].keys()) or "None")
     print(f"⚙️  Nonlinearity: {model_args.get('non_lin_name', 'relu')}")
 
-
     # ----- [3] Dataset -----
     
     # train_loader, val_loader, _ = get_dataloaders(config, ddp)
     train_loader, val_loader, train_sample_loader, train_sample_dataset, val_sample_loader,   val_sample_dataset, _ = get_dataloaders(config, ddp)
-
 
     # ----- [4] Model Setup -----
     model, has_mask = setup_model(model_cfg, dataset_cfg, device)
     if ddp:
         from torch.nn.parallel import DistributedDataParallel as DDP
         model = DDP(model, device_ids=[local_rank], output_device=local_rank)
-
-
-    
+   
     # ----- [4.1] Align AE output activation with recon_target_mode (only if model supports it) -----
     recon_mode = (config.get("training", {}).get("recon_target_mode", "standardized") or "standardized").lower()
 
@@ -91,7 +73,6 @@ def train(config, device, ddp=False, local_rank=0, use_amp=False):
             _m.out_activation_name = ""          # identity
         else:
             raise ValueError(f"Unknown recon_target_mode: {recon_mode}")
-
     
     # ----- [5] Training Config -----
     train_cfg = config["training"]
@@ -107,13 +88,10 @@ def train(config, device, ddp=False, local_rank=0, use_amp=False):
     print("loss settings:", loss_settings)
 
     # ----- [7] Optimizer / Scheduler -----
-    # optimizer, scheduler, lr, use_warmup = setup_optimizer_scheduler(model, config, batch_size, epochs)
-
     optimizer, scheduler, lr, set_wd, use_warmup = setup_optimizer_scheduler(model, config, batch_size, epochs)
 
     # ----- [8] Logging / WandB / Resume -----
     resume = config.get("resume", False)
-
     loss_settings = config["loss"]["options"].get(loss_type, {})
     
     run_name = generate_run_name(
@@ -131,7 +109,6 @@ def train(config, device, ddp=False, local_rank=0, use_amp=False):
     config["log_prefix"] = log_prefix
     save_config_copy(config, log_dir, log_prefix)
     initialize_wandb(config, run_name, model_name)
-
 
     # ----- [9] Epoch Tracking -----
     start_epoch = 0
@@ -168,10 +145,3 @@ def train(config, device, ddp=False, local_rank=0, use_amp=False):
         start_epoch=start_epoch,
         use_amp=use_amp,
     )
-
-
-# In[ ]:
-
-
-
-
