@@ -1,8 +1,3 @@
-Perfect — here’s your finalized **README.md** for **OpenDL**, including a proper **Non-Commercial License** section (using a permissive, research-friendly tone similar to *CC BY-NC 4.0*).
-You can copy and paste this directly into your GitHub repository as your `README.md` file.
-
----
-
 # OpenDL — A Modular Deep Learning Research Framework
 
 **OpenDL** is a modular and extensible research framework designed for developing, inspecting, and improving **ConvolutionalNet-based architectures**, a core class of models widely used in computer vision, self-supervised learning, and representation learning.
@@ -150,7 +145,3 @@ For any **commercial usage**, **redistribution**, or **integration into propriet
 
 License type: **Creative Commons Attribution–NonCommercial 4.0 International (CC BY-NC 4.0)**
 See the full license text at: [https://creativecommons.org/licenses/by-nc/4.0/](https://creativecommons.org/licenses/by-nc/4.0/)
-
----
-
-Would you like me to also generate a **`LICENSE` file** (plain text) compatible with GitHub’s license detection (CC BY-NC 4.0 formatted)?
