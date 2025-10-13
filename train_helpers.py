@@ -1,9 +1,3 @@
-#!/usr/bin/env python
-# coding: utf-8
-
-# In[1]:
-
-
 # train_helpers.py
 
 import os
@@ -30,14 +24,11 @@ from utils.logging_utils import (
     log_detailed_weights,
 )
 
-# from utils.kernels_utils import check_center_mask
+from contextlib import nullcontext
 from utils.checkpoints_utils import (
     checkpoint_epoch,
     snapshot_epoch_weights,      
 )
-
-from contextlib import nullcontext
-
 
 def get_sample_based_outputs(model, sample_loader, config, device):
     sample_images  = None
@@ -71,8 +62,6 @@ def get_sample_based_outputs(model, sample_loader, config, device):
             sample_targets = sample_targets.detach().cpu()
         
     return sample_images, sample_reps, sample_outputs, sample_targets
-
-
 
 
 # ---- device-side preprocessing (CPU/GPU safe) ----
@@ -129,9 +118,6 @@ def _maybe_preprocess_inputs(inputs: torch.Tensor, config: dict, training: bool)
     _device_normalize_inplace(inputs, ds_cfg.get("normalization", "none"))
     return inputs
 
-
-
-
 def _maybe_preprocess_inputs_old(inputs: torch.Tensor, config: dict, training: bool):
     """
     Runs after inputs are moved to device. Works on CPU or GPU.
@@ -170,9 +156,7 @@ def _init_amp(use_amp: bool, device: torch.device):
             scaler = None
     return use_amp_eff, scaler
 
-
-
-            
+          
 def train_one_epoch(model, train_loader, optimizer, loss_fn, loss_type, has_mask, log_wandb, do_quick_check, quick_check_max_total_batches_per_epoch, model_gives_target, dataset_has_labels, model_args,  config, epoch, device, scaler, ddp=False, local_rank=0, use_amp=False):
     """
     Runs one training epoch over the given train_loader.
@@ -218,15 +202,12 @@ def train_one_epoch(model, train_loader, optimizer, loss_fn, loss_type, has_mask
     loss_items_sums = {}
     loss_items_counts = {}
     running_update_ratios = {}
-
     
     total_loss = torch.tensor(0., device=device)
     total_batches  = 0
     epoch_input_sample_0 = None
     first_batch = None
     first_batch_labels = None
-
-    # These two are used ever?
 
     weights_dir = config["paths"]["weights_dir"]
     # main_rep_unroll_method = config["main_rep_unroll_method"]
@@ -267,7 +248,7 @@ def train_one_epoch(model, train_loader, optimizer, loss_fn, loss_type, has_mask
             inputs = batch.to(device, non_blocking=True)
             labels = None
         
-        # NEW: device-side preprocess (CPU/GPU safe)
+        # device-side preprocess (CPU/GPU safe)
         inputs = _maybe_preprocess_inputs(inputs, config, training=True)
 
         # timer
@@ -281,8 +262,6 @@ def train_one_epoch(model, train_loader, optimizer, loss_fn, loss_type, has_mask
         # Save first input of last batch for logging later
         epoch_input_sample_0 = inputs[0].detach().cpu()
 
-        # --- Forward pass and target selection ---
-        # print(f"\n\n **************\n epoch: {epoch} \n")
         # check_center_mask(model, tag="Before_model_output")
         
         # ==== mixed‑precision forward ====
@@ -299,8 +278,7 @@ def train_one_epoch(model, train_loader, optimizer, loss_fn, loss_type, has_mask
        
         # timer
         # _sync(); t2 = time.time(); epoch_t_fw += (t2 - t1)
-        
-        
+                
         # check_center_mask(model, tag="After_model_output")
         rep_to_regulate = rep_to_monitor if loss_type=="vicreg_loss" else None
         
@@ -310,7 +288,6 @@ def train_one_epoch(model, train_loader, optimizer, loss_fn, loss_type, has_mask
 
 
             loss_result = loss_fn(output, target, rep_to_regulate, epoch=epoch)
-    #?????? Question:keeping this with graidents for all batches except last being hurtful? regularizer_rep_sections_to_inspect
             loss_dict, regularizer_rep_sections_to_inspect = unpack_loss(loss_result, loss_type)             
             loss = loss_dict["full_loss"]
             
@@ -334,9 +311,7 @@ def train_one_epoch(model, train_loader, optimizer, loss_fn, loss_type, has_mask
         # timer
         # _sync(); t3 = time.time(); epoch_t_bw += (t3 - t2)
 
-
-    
-                # inside train_one_epoch, per batch, right after loss.backward() and BEFORE optimizer.step()
+        # inside train_one_epoch, per batch, right after loss.backward() and BEFORE optimizer.step()
         name_filters = get_tracked_module_names(config)   # e.g. ["encoder", "predictor"]
         prev_params = get_model_params(
             model,
@@ -345,8 +320,6 @@ def train_one_epoch(model, train_loader, optimizer, loss_fn, loss_type, has_mask
             clone=True,               # important: we need a copy to diff against
         )
 
-
-        
         if get_model_metrics_every_n_batches and (total_batches % get_model_metrics_every_n_batches == 0):
 
             # timer
@@ -363,10 +336,8 @@ def train_one_epoch(model, train_loader, optimizer, loss_fn, loss_type, has_mask
                 want_grad=True,
             )
 
-
             # timer
             # _sync(); epoch_t_log += (time.time() - tlog0)  # single measured add
-
             
             for k, v in batch_grad_dict.items():
                 grad_metric_sums[k]   = grad_metric_sums.get(k, 0.0) + v
@@ -377,7 +348,7 @@ def train_one_epoch(model, train_loader, optimizer, loss_fn, loss_type, has_mask
             scaler.step(optimizer)
             scaler.update()
         else:
-            optimizer.step() # ← optimiser sees masked grads (Y said it is correct, do mask after optimizer step, and that't all you need to do,
+            optimizer.step() 
 
         if has_mask:
             model.apply_mask()   # ← re-zero centre weights
@@ -387,7 +358,6 @@ def train_one_epoch(model, train_loader, optimizer, loss_fn, loss_type, has_mask
         
         # check_center_mask(model, tag="End_of_batch_After_apply_mask")
         total_loss += loss.detach()
-
 
         # ---- compute ratios after the step
         ratio_metrics = {}
@@ -406,8 +376,6 @@ def train_one_epoch(model, train_loader, optimizer, loss_fn, loss_type, has_mask
         for k, v in ratio_metrics.items():
             running_update_ratios[k] = running_update_ratios.get(k, 0.0) + v
 
-        
-        
         # === End of standard forward pass ===
 
         # Accumulate loss_dict  # rep_batch_avg_sim_loss, rep_batch_avg_std_loss, rep_batch_avg_cov_loss
@@ -418,17 +386,6 @@ def train_one_epoch(model, train_loader, optimizer, loss_fn, loss_type, has_mask
                     loss_items_counts[key] = 0
                 loss_items_sums[key] += val.item() if hasattr(val, "item") else val
                 loss_items_counts[key] += 1
-
-    # --- at end of epoch (after loop), print breakdown ---
-    # if total_batches > 0 and (not ddp or local_rank == 0):
-    #     per = 1.0 / total_batches
-    #     print(
-    #       f"[epoch {epoch}] per-batch avg  "
-    #       f"data:{epoch_t_dl*per:.4f}s  fwd:{epoch_t_fw*per:.4f}s  "
-    #       f"loss:{epoch_t_loss*per:.4f}s  bwd:{epoch_t_bw*per:.4f}s  "
-    #       f"opt:{epoch_t_opt*per:.4f}s  log:{epoch_t_log*per:.4f}s  "
-    #       f"TOTAL:{(epoch_t_dl+epoch_t_fw+epoch_t_loss+epoch_t_bw+epoch_t_opt+epoch_t_log)*per:.4f}s"
-    #     )
 
 
     if total_batches > 0:
@@ -446,7 +403,6 @@ def train_one_epoch(model, train_loader, optimizer, loss_fn, loss_type, has_mask
 
     main_rep_to_inspect_cpu = main_rep_to_inspect.detach().cpu() if main_rep_to_inspect is not None else None
 
-
    # at end of epoch, divide by number of steps
     num_steps = max(1, total_batches)   
     epoch_update_ratios = {k: v / num_steps for k, v in running_update_ratios.items()}
@@ -462,9 +418,8 @@ def train_one_epoch(model, train_loader, optimizer, loss_fn, loss_type, has_mask
     )
 
 
-
     return (
-        avg_total_loss,                   # float
+        avg_total_loss,                   
         avg_loss_dict,                   # dict of loss components
         main_rep_to_inspect_cpu,            # torch.Tensor
         regularizer_rep_sections_to_inspect,  # list of section tensors
@@ -576,8 +531,6 @@ def validate_one_epoch(
 
     return avg_total_loss, avg_loss_dict
 
-
-
 def validate_one_epoch_old2(
     model,
     val_loader,
@@ -621,14 +574,6 @@ def validate_one_epoch_old2(
             batches_seen += 1
             if do_quick_check and batches_seen > quick_check_max_total_batches_per_epoch:
                 break
-
-            # ---- inputs / labels to device (non_blocking for parity) ----
-            # if isinstance(batch, (tuple, list)):
-            #     inputs = batch[0].to(device, non_blocking=True)
-            #     labels = batch[1].to(device, non_blocking=True) if len(batch) > 1 else None
-            # else:
-            #     inputs = batch.to(device, non_blocking=True)
-            #     labels = None
 
             # --- Load inputs (+ optional labels) ---
             if isinstance(batch, (tuple, list)):
@@ -761,8 +706,6 @@ def validate_one_epoch_old(model, val_loader, loss_fn, loss_type,
 
     return avg_total_loss, avg_loss_dict
 
-
-# start from here, after passing sample_loader and sample_dataset,
 def run_training_epochs(
     model,
     train_loader,
@@ -840,8 +783,6 @@ def run_training_epochs(
     want_abs  = bool(drift_cfg.get("absolute",   False))
     want_inc  = bool(drift_cfg.get("per_epoch",  True))   # keep old behaviour
     # --------------------------------------------------------------------------
-    # scaler = torch.amp.GradScaler('cuda') if (use_amp and device.type=='cuda') else None
-    # scaler = torch.amp.GradScaler(enabled=(use_amp and device.type == 'cuda'))
     use_amp_eff, scaler = _init_amp(use_amp, device)
 
     total_start_time = time.time()
@@ -872,10 +813,7 @@ def run_training_epochs(
                 config=config,
                 ddp=ddp,
             )
-        # else: we already have a baseline → reuse it for absolute drift
         # --------------------------------------------------------------------------
-
-
         # Capture encoder weights before training
         module_monitoring_cfg = config.get("module_monitoring", {})
         tracked_modules = [name for name, flags in module_monitoring_cfg.items()
@@ -890,8 +828,6 @@ def run_training_epochs(
                 clone=True,
             ) if want_inc else baseline_weights   # re-use baseline if not wanted
         )
-
-
 
         # ---------- detailed weight logging AT START of epoch ---------------
       
@@ -934,8 +870,6 @@ def run_training_epochs(
         #     N, D, H, W =  epoch_main_rep_to_inspect.shape
         #     print(f"\n\n *** [rep] batch={N}, Dim={D}, HxW={H}x{W}, H*W={H*W}")
 
-
-        
         epoch_main_rep_sections_to_inspect_cpu, epoch_regularizer_rep_sections_to_inspect_cpu = prepare_rep_sections(
         epoch_main_rep_to_inspect_cpu,
         epoch_regularizer_rep_sections_to_inspect,
@@ -945,14 +879,10 @@ def run_training_epochs(
         # ----------------------------------------------------------
 
         if scheduler:
-            scheduler.step()
-
-       
+            scheduler.step()       
 
         train_sample_images, train_sample_reps, train_sample_outputs,train_sample_targets = get_sample_based_outputs(model, train_sample_loader, config, device)
         val_sample_images, val_sample_reps, val_sample_outputs, val_sample_targets = get_sample_based_outputs(model, val_sample_loader, config, device)    
-
-
 
         val_epoch_avg_loss, val_epoch_avg_loss_dict = validate_one_epoch(
             model,
@@ -984,7 +914,6 @@ def run_training_epochs(
         log_wandb=log_wandb,
         )
         epoch_loss_history.append({k: safe_round(v, 4) for k, v in loss_dict.items()})
-
         
         if is_main_process(ddp, local_rank):
    
@@ -1034,7 +963,6 @@ def run_training_epochs(
                 log_prefix=log_prefix,
             )
   
-    # Save metrics as JSON
     metrics_json_path = config["paths"]["metrics_json"]
     with open(metrics_json_path, "w") as f:
         json.dump(epoch_loss_history, f, indent=2)
@@ -1044,10 +972,3 @@ def run_training_epochs(
     print(f"🏁 Training completed in {total_elapsed} (for {epochs - start_epoch} epochs)")
 
     
-
-
-# In[ ]:
-
-
-
-
