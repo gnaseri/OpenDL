@@ -1,0 +1,423 @@
+# config.yaml
+
+quick_check_settings:
+  do_quick_check: true  # make sure to set this to "false" for real trainings.
+  quick_check_max_total_batches_per_epoch: 300
+
+training:
+  batch_size: 128
+  epochs: 5
+  
+  recon_target_mode: "raw01" # or "standardized" 
+  use_warmup: false
+  train_dataloader_drop_last: true
+  validation_dataloader_drop_last: true  
+  amp: true # Mixed precision (AMP) enabled
+
+resume: false
+
+manual_seed: 42
+dataset_index: 11 
+dataset_subdir_modes: ["mini", "small", "main"]
+dataset_subdir_idx: 1
+dataset_idx_list: [11]
+mixing:
+  strategy: weighted          # ["weighted","concat"]
+  weight_mode: pixels         # << use total pixels
+  alpha: 0.5                  # weight ∝ (total_pixels)^alpha
+  epoch_samples: 200000
+paths:
+  dataset_json_indices_dir: ./dataset_json_indices
+
+
+model_name_abr: SimAE  # LinP
+apply_data_transform: true
+non_liniarity_list: ["relu", "tanh", "gelu", "silu", "leaky_relu"]  # extend freely, but also add the new one to build_nonlin function in model_builder.py
+normalization_list: ["layer_norm","batch_norm"]
+
+
+# main_rep_section_size: 6400
+main_rep_unroll_method: all_random #sample_based
+main_rep_section_mode: per_sample   # per_sample | per_position | whole_batch | fixed
+main_rep_section_size: null         # only used if mode == fixed
+
+samples_and_reps_visualizer:
+  plot_inputs_and_reps: true
+  plot_outputs_and_targets: true
+  max_channles_to_show: 8
+  log_every_n_epochs: 1
+  reps_colormap: "gray" # "viridis"
+  train_sample_loader:
+    train_sample_dataset: train_dataset  # or "val_dataset"
+    train_num_samples: 1
+    train_sample_rows: [340]  
+  val_sample_loader:
+    val_sample_dataset: val_dataset  # or "val_dataset"
+    val_num_samples: 1
+    val_sample_rows: [560]
+
+
+logging:
+  save_csv:  false    # global default
+  log_console: false     # global default
+  log_wandb: true
+  wandb_entity: naseri
+  wandb_project: sepama_local
+  get_model_metrics_every_n_batches: 1
+
+
+loss:
+  selected: mse # vicreg_loss # patchwise_mse # vicreg_loss  # mse, cross_entropyweight  <--- change this to switch (options: barlow_twins, 
+  options:
+    mse: {}
+    # patchwise_mse: 
+    #   patch_size: 11 
+    cross_entropy: {}
+    vicreg_loss:
+      change_coeffs_at_epoch: 1000
+      sim_loss_type: mse # other options: mse
+      sim_coeff: 1.0 # always keep it at 1.0
+      var_coeff: [20.0,10.0]
+      cov_coeff: [8.0,30.0] 
+      pred_var_coeff: 1.0
+      eps: 0.00005
+      vcreg_rep_section_size: 16 # 8 # 32 #16 # Think of batch_size and number of features D. you want chunk size to be <= 2*D and batch_size to be divisible by chunk_soze. Also note that chunk size should be ≥ 2× feature dim to estimate meaningful covariance
+      vcreg_rep_unroll_method: all_random # sample_based # position_based # all_random
+      vcreg_max_sections: 256
+    barlow_twins:
+      lambda_bt: 0.05 
+
+optimizer:
+  type: adamw #adamw, adam, sgd, rmsprop, adagrad, adadelta
+  base_lr: 0.03
+  enc_lr_multiplied_by: 1
+  weight_decay: 0.0         # start at 0; we'll ramp it.  # keeping it very small for reconstruction
+  wd_max: 1.0e-5            # target decay for decayed groups
+  wd_schedule: cosine       # or "linear"
+  wd_warmup_frac: 0.5       # first 30% of epochs
+  momentum: 0.95
+  scale_lr_with_batch_size: true
+  lr_scaling_base_batch_size: 256 
+
+scheduler:
+  type: steplr #none
+  step_size: 1
+  gamma: 0.95
+ 
+data_loader: 
+  use_auto_num_workers: true
+  num_workers: 8
+  pin_memory: true #usually “true” on a GPU node 
+  prefetch_factor: 2
+  
+
+paths:
+  project_dir_local: /project_root
+  project_dir_hpc: /scratch/username/project_root
+  datasets_dir_local: /Users/username/Documents/datasets
+  datasets_dir_hpc: /vast/username/datasets  # /open-images-dataset/train
+  logs_dir: outputs/logs
+  checkpoint_dir: outputs/checkpoints
+
+  # add more as needed (e.g., tensorboard, cache, etc.)
+
+models:
+
+  SimAE:
+    name: simautoencoder
+    class: SimAutoEncoder
+    args:
+      input_channels: 1 # for transformed to grayscale dataset, not 3
+      output_channels: null   # falls back to input_channels
+      # encoder/decoder channels
+      enc_channels_1: 2
+      enc_channels_2: 4
+      enc_channels_3: 8
+      dec_channels_1: 8
+      dec_channels_2: 4
+      dec_channels_3: 2
+      # kernel sizes
+      encoder_layer_1_kernel_size: 7
+      encoder_layer_2_kernel_size: 5
+      encoder_layer_3_kernel_size: 3
+      decoder_layer_1_kernel_size: 3
+      decoder_layer_2_kernel_size: 5
+      decoder_layer_3_kernel_size: 7
+      # strides (optional; defaults are [2,2,2] / [2,2,2])
+      enc_strides: [2, 2, 2]
+      dec_strides: [2, 2, 2]
+      # norm/nonlin
+      non_lin_idx: 0
+      add_noramlization: true
+      normalization_type_idx: 1
+      # output activation (match your input scaling)
+      out_activation_name: sigmoid   # use if inputs in [0,1]; tanh for [-1,1]; None for identity
+      # misc
+      input_patch_size: 56
+      init_name: kaiming
+      model_gives_target: true
+      dummy_input_shape_to_init_model: "1, 1, 56, 56"
+
+rep_metrics:
+  rep_sections_avg_collapse_score: 1
+  rep_sections_avg_raw_std: 1
+  rep_sections_avg_norm_std: 1
+  rep_sections_avg_std_ratio: 1
+  rep_sections_avg_participation_ratio: 1
+  rep_sections_avg_entropy: 1
+
+kernel_metrics:
+  kernel_wise_metrics:
+    l2_norm: 1
+    variance: 1
+    energy: 0
+    mean_abs: 0
+    fft_lowfreq_frac: 1
+    fft_centroid_r: 1
+    fft_orient_max_frac: 1
+    fft_orient_peak_deg: 1
+
+  layer_wise_metrics:
+    rank: 0
+    effective_rank: 0                # raw effective rank (optional)
+    normalized_effective_rank: 1
+    thr_rank: 0
+    cond_num: 1
+    cond_norm: 1        
+    log10_cond: 0       
+    cond_baseline: 0    
+
+    # raw cosine summaries 
+    mean_cos_sim: 1
+    max_cos_sim: 1
+    std_cos_sim: 1
+
+    # baseline-normalized variants (enable what you want)
+    mean_cos_zscore: 1          
+    std_cos_ratio: 1           
+    max_cos_ratio: 1           
+
+    fft_lowfreq_frac_mean: 1
+    fft_centroid_r_mean: 1
+    fft_orient_max_frac_mean: 1
+
+  tol: 1e-3
+  cosine_options:
+    vectorize: flatten_all       # flatten across in_ch * k_h * k_w
+    fisher_z: false              # set true if you want atanh averaging
+    eps: 1e-8                    # numerical safety
+   
+    # report_raw_and_ratio: true   # keep raw + normalized for plots
+    # clip_ratio_for_plots: 5.0    # optional: clamp ratios when plotting
+
+
+  fft:
+    enabled: 1
+    lowfreq_radius_frac: 0.25     # energy inside inner 25% of Nyquist
+    orient_bins: 18               # orientation histogram bins (10° each)
+    radial_band: [0.15, 0.85]     # ignore DC/edge when computing orientation
+
+activation_metrics: # note:make it a small batch later. # Activation/Gradient “Health” block to catch “flow” issues. It adds a tiny hook system you can run on a small batch once per N epochs.
+  enabled: 1
+  log_every_n_epochs: 1
+  dead_relu_thresh: 0.0          # x <= 0 counts as dead for ReLU
+  sat_eps: 0.05                  # |x| >= 1 - sat_eps for tanh/sigmoid saturation
+  track_layers: ["encoder", "decoder", "predictor"]   # name substrings to include
+
+
+monitorable_module_types:
+  - Conv1d
+  - Conv2d
+  - Conv3d
+  - ConvTranspose1d
+  - ConvTranspose2d
+  - ConvTranspose3d
+  - Linear
+
+module_metrics:
+  encoder:
+    weight_norm: 1
+    weight_mean: 0
+    weight_std: 1
+    weight_grad_norm: 1
+    weight_grad_mean: 0
+    weight_grad_std: 1
+    bias_mean: 0
+    bias_std: 0
+    bias_grad_norm: 0
+    sparsity: 0
+    weight_update_ratio: 1 
+    bias_update_ratio: 1
+    track_module_change: 1
+
+  decoder:
+    weight_norm: 1
+    weight_mean: 0
+    weight_std: 1
+    weight_grad_norm: 1
+    weight_grad_mean: 0
+    weight_grad_std: 1
+    bias_mean: 0
+    bias_std: 0
+    bias_grad_norm: 0
+    sparsity: 0
+    weight_update_ratio: 1
+    bias_update_ratio: 1 
+    track_module_change: 1
+
+  predictor:
+    weight_norm: 1
+    weight_mean: 0
+    weight_std: 1
+    weight_grad_norm: 1
+    weight_grad_mean: 0
+    weight_grad_std: 1
+    bias_mean: 0
+    bias_std: 0
+    bias_grad_norm: 0
+    sparsity: 0
+    weight_update_ratio: 1 
+    bias_update_ratio: 1
+    track_module_change: 1
+
+log_detailed_weights:
+  enabled: true
+  in_channels_to_plot: [0, 1, -2, -1]
+  max_plotted_kernels: 36
+
+  # when to snapshot a baseline file to disk
+  snapshot_once: true          # write epoch-0 .pt file only
+
+  # which drift curves to log
+  drift_metrics:
+    per_epoch:   true          # incremental drift  (existing behaviour)
+    absolute:    true          # drift-from-initial
+
+  detailed_weight_epochs: [0, 1, 2, 3, 4, 5, 9, 10, 15, 19, 25, 29, 35, 39, 45, 49, 59, 69, 79, 89, 99, 109, 119, 129, 139, 149, 159, 169, 179, 189, 199, 209, 259, 299]
+
+  log_weight_change_from_init:  true
+  log_weight_distribution:      true
+  log_kernel_grid:              true
+
+
+datasets:
+  - name: imagenet
+    train_dir: /imagenet/train
+    val_dir:   /imagenet/val
+    test_dir:  /imagenet/test
+    total_pixels_train: 
+    total_pixels_val: 
+    total_pixels_test: 
+    has_labels: false # false for SSL → no labels used
+    input_size: 224
+    crop_size: 56
+    mean: [0.485, 0.456, 0.406]
+    std:  [0.229, 0.224, 0.225]
+
+  - name: coco2014
+    train_dir: /coco/train2014
+    val_dir:   /coco/val2014
+    test_dir:  /coco/test2014
+    total_pixels_train: 42368143460
+    total_pixels_val: 20729851330
+    total_pixels_test: 20868548490
+    has_labels: false           
+    input_size: 224
+    crop_size: 56
+    mean: [0.470, 0.446, 0.407]
+    std:  [0.278, 0.274, 0.289]
+
+  - name: coco2015
+    train_dir: None
+    val_dir:   None
+    test_dir:  /coco/test2015
+    total_pixels_train: 0
+    total_pixels_val: 0
+    total_pixels_test: 41677728460
+    has_labels: false           
+    input_size: 224
+    crop_size: 56
+    mean: [0.470, 0.446, 0.407]
+    std:  [0.278, 0.274, 0.289]
+
+  - name: coco2017
+    train_dir: /coco/train2017 
+    val_dir:   /coco/val2017
+    test_dir:  /coco/test2017
+    total_pixels_train: 60539006630
+    total_pixels_val: 2558988160
+    total_pixels_test: 6661830890
+    has_labels: false           
+    input_size: 224
+    crop_size: 56
+    mean: [0.470, 0.446, 0.407]
+    std:  [0.278, 0.274, 0.289]
+
+  - name: open-images-datase
+    train_dir: /open-images-datase/train
+    val_dir:   /open-images-datase/val
+    test_dir:  /open-images-datase/test
+    total_pixels_train: 
+    total_pixels_val: 
+    total_pixels_test:
+    has_labels: false           # SSL → no labels used
+    input_size: 224
+    crop_size: 56
+    mean: [0.485, 0.456, 0.406]
+    std:  [0.229, 0.224, 0.225]
+
+  - name: mnist # # 28 x 28 x 1 dataset name is used for readibility
+    dataset_subdir: mnist # dataset_subdir is used to build the dataset path from the main datasets_dir (local or hpc)
+    input_channels: 1
+    has_labels: true
+
+  - name: cifar10_rgb    # 32 x 32 x 3
+    dataset_subdir: cifar10
+    input_channels: 3
+    input_size: 32
+    normalization: cifar10_rgb #cifar10_rgb_cls
+    has_labels: true
+
+  - name: cifar10_gray   # 32 x 32 x 3
+    dataset_subdir: cifar10
+    input_channels: 1
+    input_size: 32
+    normalization: cifar10_gray
+    has_labels: true
+
+  - name: cifar100_rgb    # 32 x 32 x 3
+    dataset_subdir: cifar100
+    input_channels: 3
+    input_size: 32
+    normalization: cifar100_rgb
+    has_labels: true
+
+  - name: cifar100_gray    # 32 x 32 x 3
+    dataset_subdir: cifar100
+    input_channels: 1
+    input_size: 32
+    normalization: cifar100_gray
+    has_labels: true
+
+  - name: imagenet_224_std_rgb # 3 x 224 x 224 
+    dataset_subdir: imagenet_subsets/imagenet_224_subsets_dropped_and_cropped/imagenet_224_1000classes_10samples/original_color
+    input_channels: 3
+    input_size: 224
+    crop_size: 56
+    normalization: imagenet_rgb
+    has_labels: true
+
+  - name: imagenet_224_std_gray # 3 x 224 x 224 --> after transform 1 x 224 x 224
+    mini_dataset_subdir: imagenet_subsets/imagenet_224_subsets_dropped_and_cropped/imagenet_224_1000classes_10samples/original_color_mini
+    small_dataset_subdir: imagenet_subsets/imagenet_224_subsets_dropped_and_cropped/imagenet_224_1000classes_10samples/original_color
+    main_dataset_subdir: imagenet_subsets/imagenet_224_subsets_dropped_and_cropped/imagenet_224_full/
+    input_channels: 3
+    noise:
+       add_noise: false
+       noise_std: 0.05
+    input_size: 224
+    crop_size: 56
+    normalization: imagenet_gray
+    mean: [0.485, 0.456, 0.406]
+    std: [0.229, 0.224, 0.225]
+    has_labels: true  
