@@ -130,10 +130,11 @@ To add a new model:
 An example of the plots generated using this codebase and the existing Weights & Biases tools is available at:
 **https://wandb.ai/naseri/public2?nw=nwusernaseri**
 
-![Model Architecture](assets/architecture.png)
-
 ![Validation_Epoch_0](assets/Val_Epoch_0.png)
+
+
 ![Validation_Epoch_20](assets/Val_Epoch_20.png)
+
 ---
 
 ## License
