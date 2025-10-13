@@ -8,20 +8,20 @@ It provides a unified environment for both experimentation and analysis — allo
 
 ## Why OpenDL Is Useful
 
-* **Inspection-focused workflow: **
-  OpenDL integrates tools for analyzing *weight dynamics, kernel structures, representation statistics, and activation health* in one place.
+* **Inspection-focused workflow:**
+   OpenDL integrates tools for analyzing *weight dynamics, kernel structures, representation statistics, and activation health* in one place.
   These diagnostics — often scattered across multiple scripts or libraries — can be activated simply by toggling configuration flags in `config.yaml`.
 
-* **Flexible model definition: **
-  Models are defined in `config.yaml` and built automatically through `model_builder.py`.
+* **Flexible model definition:**
+   Models are defined in `config.yaml` and built automatically through `model_builder.py`.
   As long as layer names follow the framework’s clear naming conventions (e.g., `encoder_`, `decoder_`, `predictor_`), inspection and metric tracking become plug-and-play.
 
-* **Smooth experimentation loop: **
-  The framework standardizes how training, inspection, and analysis connect, **reducing the time from running an experiment to understanding its behavior**.
+* **Smooth experimentation loop:**
+   The framework standardizes how training, inspection, and analysis connect, **reducing the time from running an experiment to understanding its behavior**.
   Researchers can observe how model components function, diagnose issues, and iterate faster using live metrics and Weights & Biases visualizations.
 
-* **Extensible and future-proof: **
-  While optimized for ConvNet-based models, OpenDL’s modular design makes it easy to extend to architectures that include **transformer modules or hybrid designs**.
+* **Extensible and future-proof:**
+   While optimized for ConvNet-based models, OpenDL’s modular design makes it easy to extend to architectures that include **transformer modules or hybrid designs**.
 
 ---
 
